@@ -6,18 +6,19 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 public class Filosofo implements Runnable{
 	
-	public static long inicio = System.currentTimeMillis();
-	public static long tempoLimite = 6001;
+	private static long inicio = System.currentTimeMillis();
+	private static long tempoLimite = 601;
 	private long inicioLocal;
 	
-	public static AtomicBoolean executando = new AtomicBoolean(false);
+	private static AtomicBoolean executando = new AtomicBoolean(false);
 	
-	public static int[] garfos = {-1, -1, -1, -1, -1};
+	private static int[] garfos = {-1, -1, -1, -1, -1};
 	
 	private int id;
-	private int lGarfo;
-	private int rGarfo;
+	private int eGarfo;
+	private int dGarfo;
 	private int garfosAtuais = 0;
+	private int garfoPosicao;
 	
 	private int execucoes;
 	
@@ -30,12 +31,12 @@ public class Filosofo implements Runnable{
 	@Override
 	public void run(){
 			while(System.currentTimeMillis() - inicio < tempoLimite) {
-				do {
-					pensar();
-					pegarGarfos();
-				}while(!(this.garfosAtuais == 2));
 				
 				try {
+					do {
+						pensar();
+						pegarGarfos();
+					}while(!(this.garfosAtuais == 2));
 					comer();
 				}finally {
 					largar();
@@ -48,16 +49,16 @@ public class Filosofo implements Runnable{
 	
 	
 	public void pensar() {
-		this.tempoExecutando = ThreadLocalRandom.current().nextInt(1001);
+		this.tempoExecutando = ThreadLocalRandom.current().nextInt(101);
 		
 		largar();
 		
-		this.lGarfo = this.id - 1;
+		this.eGarfo = this.id - 1;
 
 		if(this.id == 5) {
-			this.rGarfo = 0;
+			this.dGarfo = 0;
 		}else {
-			this.rGarfo = this.id;
+			this.dGarfo = this.id;
 		}
 		
 		try {
@@ -69,23 +70,37 @@ public class Filosofo implements Runnable{
 		}
 	}
 	public void pegarGarfos() {
-		this.tempoExecutando = ThreadLocalRandom.current().nextInt(1001);
+		this.tempoExecutando = ThreadLocalRandom.current().nextInt(101);
 		this.inicioLocal = System.currentTimeMillis();
 		
 		if(executando.compareAndSet(false, true)) {
 			while(System.currentTimeMillis() - this.inicioLocal < this.tempoExecutando && this.garfosAtuais != 2 ) {
 				
-				if(garfos[lGarfo] == -1) {
-					garfos[lGarfo] = this.id;
-					System.out.println("Filosofo " + this.id + " conseguiu pegar o garfo a sua esquerda");
+				if(garfosAtuais == 0) {
+					this.garfoPosicao = ThreadLocalRandom.current().nextInt(1, 3);
+					
+					if(this.garfoPosicao%2 == 0) {
+						this.garfoPosicao = eGarfo;
+					}else {
+						this.garfoPosicao = dGarfo;
+					}
+				}
+				
+				if(garfos[garfoPosicao] == -1) {
+					garfos[garfoPosicao] = this.id;
+					
+					if(garfoPosicao == eGarfo) {
+						System.out.println("Filosofo " + this.id + " conseguiu pegar o garfo a sua esquerda");
+					}else {
+						System.out.println("Filosofo " + this.id + " conseguiu pegar o garfo a sua direita");
+					}
+					
 					this.garfosAtuais++;
 					
-				}		
-				if(garfos[rGarfo] == -1) {
-					garfos[rGarfo] = this.id;
-					System.out.println("Filosofo " + this.id + " conseguiu pegar o garfo a sua direita");
-					this.garfosAtuais++;
-					
+				}else if(garfoPosicao == eGarfo) {
+					garfoPosicao = dGarfo;
+				}else if(garfoPosicao == dGarfo) {
+					garfoPosicao = eGarfo;
 				}
 			}
 		}
@@ -94,7 +109,7 @@ public class Filosofo implements Runnable{
 	public void comer() {
 			executando.compareAndSet(true, false);
 			
-			this.tempoExecutando = ThreadLocalRandom.current().nextInt(1001);
+			this.tempoExecutando = ThreadLocalRandom.current().nextInt(101);
 			System.out.println("Filosofo "+ this.id + " começou a comer");
 			
 			try {
@@ -110,23 +125,30 @@ public class Filosofo implements Runnable{
 
 			executando.compareAndSet(true, false);
 			this.garfosAtuais = 0;
-			garfos[lGarfo] = -1;
-			garfos[rGarfo] = -1;
+			garfos[eGarfo] = -1;
+			garfos[dGarfo] = -1;
 			System.out.println("Filosofo "+ this.id + " largou os garfos");
 			
-		}else if(garfos[lGarfo] == this.id) {
+		}else if(garfos[eGarfo] == this.id) {
 			
 			executando.compareAndSet(true, false);
 			this.garfosAtuais = 0;
 			System.out.println("Filosofo "+ this.id + " não conseguiu comer");
-			garfos[lGarfo] = -1;
+			garfos[eGarfo] = -1;
 			
-		}else if(garfos[rGarfo] == this.id) {
+		}else if(garfos[dGarfo] == this.id) {
 			
 			executando.compareAndSet(true, false);
 			this.garfosAtuais = 0;
-			garfos[rGarfo] = -1;
+			garfos[dGarfo] = -1;
 			System.out.println("Filosofo "+ this.id + " não conseguiu comer");
 		}
+	}
+	
+	public int getExecucoes() {
+		return this.execucoes;
+	}
+	public int getID() {
+		return this.id;
 	}
 }
